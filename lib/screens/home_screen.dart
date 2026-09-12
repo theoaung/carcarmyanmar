@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'car_detail_screen.dart';
 import 'my_requests_screen.dart';
 import 'settings_screen.dart';
+import 'brand_cars_screen.dart';
+import 'filter_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -144,18 +146,32 @@ class _HomeScreenState extends State<HomeScreen> {
             scrollDirection: Axis.horizontal,
             itemCount: brands.length,
             itemBuilder: (context, index) {
-              return Padding(
-                padding: const EdgeInsets.only(right: 16),
-                child: Column(
-                  children: [
-                    CircleAvatar(
-                      radius: 24,
-                      backgroundColor: Colors.grey.shade100,
-                      child: const Icon(Icons.directions_car, color: Color(0xFF071A2B)),
+              return GestureDetector(
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) => BrandCarsScreen(
+                        brand: brands[index],
+                        allCars: cars,
+                        favoritedCars: favoritedCars,
+                        onFavoriteToggle: toggleFavorite,
+                      ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(brands[index], style: const TextStyle(fontSize: 12)),
-                  ],
+                  );
+                },
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 16),
+                  child: Column(
+                    children: [
+                      CircleAvatar(
+                        radius: 24,
+                        backgroundColor: Colors.grey.shade100,
+                        child: const Icon(Icons.directions_car, color: Color(0xFF071A2B)),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(brands[index], style: const TextStyle(fontSize: 12)),
+                    ],
+                  ),
                 ),
               );
             },
@@ -186,15 +202,33 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: InputDecoration(
               hintText: 'Search brand, model or keyword...',
               prefixIcon: const Icon(Icons.search),
-              suffixIcon: searchQuery.isNotEmpty
-                  ? IconButton(
-                icon: const Icon(Icons.clear),
-                onPressed: () {
-                  searchController.clear();
-                  setState(() => searchQuery = '');
-                },
-              )
-                  : null,
+              suffixIcon: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (searchQuery.isNotEmpty)
+                    IconButton(
+                      icon: const Icon(Icons.clear),
+                      onPressed: () {
+                        searchController.clear();
+                        setState(() => searchQuery = '');
+                      },
+                    ),
+                  IconButton(
+                    icon: const Icon(Icons.tune),
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (context) => FilterScreen(
+                            allCars: cars,
+                            favoritedCars: favoritedCars,
+                            onFavoriteToggle: toggleFavorite,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
               filled: true,
               fillColor: Colors.grey.shade100,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
