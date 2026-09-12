@@ -1,0 +1,468 @@
+import 'package:flutter/material.dart';
+import 'car_detail_screen.dart';
+import 'my_requests_screen.dart';
+import 'settings_screen.dart';
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final Set<String> favoritedCars = {};
+  int selectedTab = 0;
+
+  final brands = ['Toyota', 'Honda', 'Nissan', 'BMW', 'Mercedes'];
+
+  final cars = [
+    {
+      'name': 'Toyota Crown', 'info': '2018 | Hybrid', 'price': 'MMK 65,000,000',
+      'engine': '2500cc', 'fuel': 'Hybrid', 'transmission': 'Automatic',
+    },
+    {
+      'name': 'Honda Fit', 'info': '2016 | Petrol', 'price': 'MMK 24,000,000',
+      'engine': '1300cc', 'fuel': 'Petrol', 'transmission': 'Automatic',
+    },
+    {
+      'name': 'Toyota Probox', 'info': '2016 | Petrol', 'price': 'MMK 18,500,000',
+      'engine': '1500cc', 'fuel': 'Petrol', 'transmission': 'Automatic',
+    },
+    {
+      'name': 'Nissan X-Trail', 'info': '2017 | Petrol', 'price': 'MMK 45,500,000',
+      'engine': '2000cc', 'fuel': 'Petrol', 'transmission': 'Automatic',
+    },
+    {
+      'name': 'Toyota Alphard', 'info': '2019 | Hybrid', 'price': 'MMK 95,000,000',
+      'engine': '2500cc', 'fuel': 'Hybrid', 'transmission': 'Automatic',
+    },
+  ];
+
+  String? selectedBrand;
+  final modelController = TextEditingController();
+  final yearFromController = TextEditingController();
+  final yearToController = TextEditingController();
+  final budgetController = TextEditingController();
+  final locationController = TextEditingController();
+  final phoneController = TextEditingController();
+  final messageController = TextEditingController();
+
+  final List<Map<String, String>> submittedRequests = [];
+  int nextRequestId = 5001;
+
+  final searchController = TextEditingController();
+  String searchQuery = '';
+
+  void toggleFavorite(String carName) {
+    setState(() {
+      if (favoritedCars.contains(carName)) {
+        favoritedCars.remove(carName);
+      } else {
+        favoritedCars.add(carName);
+      }
+    });
+  }
+
+  Widget buildCarCard(Map<String, String> car) {
+    final isFav = favoritedCars.contains(car['name']);
+    return GestureDetector(
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (context) => CarDetailScreen(
+              car: car,
+              allCars: cars,
+              isFavorited: isFav,
+              onFavoriteToggle: () => toggleFavorite(car['name']!),
+            ),
+          ),
+        );
+      },
+      child: Card(
+        margin: const EdgeInsets.only(bottom: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(8)),
+                child: const Icon(Icons.directions_car, color: Colors.grey),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(car['name']!, style: const TextStyle(fontWeight: FontWeight.bold)),
+                    Text(car['info']!, style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+                    Text(car['price']!, style: const TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              ),
+              GestureDetector(
+                onTap: () => toggleFavorite(car['name']!),
+                child: Icon(
+                  isFav ? Icons.favorite : Icons.favorite_border,
+                  color: isFav ? Colors.red : null,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget buildHomeTab() {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        GestureDetector(
+          onTap: () => setState(() => selectedTab = 1),
+          child: AbsorbPointer(
+            child: TextField(
+              decoration: InputDecoration(
+                hintText: 'Search brand, model or keyword...',
+                prefixIcon: const Icon(Icons.search),
+                filled: true,
+                fillColor: Colors.grey.shade100,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+        const Text('Popular Brands', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 70,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            itemCount: brands.length,
+            itemBuilder: (context, index) {
+              return Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: Column(
+                  children: [
+                    CircleAvatar(
+                      radius: 24,
+                      backgroundColor: Colors.grey.shade100,
+                      child: const Icon(Icons.directions_car, color: Color(0xFF071A2B)),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(brands[index], style: const TextStyle(fontSize: 12)),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 24),
+        const Text('Featured Cars', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 12),
+        ...cars.map(buildCarCard),
+      ],
+    );
+  }
+
+  Widget buildSearchTab() {
+    final results = cars.where((car) {
+      final name = car['name']!.toLowerCase();
+      return name.contains(searchQuery.toLowerCase());
+    }).toList();
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: TextField(
+            controller: searchController,
+            autofocus: true,
+            onChanged: (value) => setState(() => searchQuery = value),
+            decoration: InputDecoration(
+              hintText: 'Search brand, model or keyword...',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: searchQuery.isNotEmpty
+                  ? IconButton(
+                icon: const Icon(Icons.clear),
+                onPressed: () {
+                  searchController.clear();
+                  setState(() => searchQuery = '');
+                },
+              )
+                  : null,
+              filled: true,
+              fillColor: Colors.grey.shade100,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+            ),
+          ),
+        ),
+        Expanded(
+          child: searchQuery.isEmpty
+              ? const Center(child: Text('Start typing to search cars', style: TextStyle(color: Colors.grey)))
+              : results.isEmpty
+              ? const Center(
+            child: Text(
+              'No Cars Found\nTry Another Search',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.grey, fontSize: 16),
+            ),
+          )
+              : ListView(padding: const EdgeInsets.symmetric(horizontal: 16), children: results.map(buildCarCard).toList()),
+        ),
+      ],
+    );
+  }
+
+  Widget buildFavoritesTab() {
+    final favoriteCars = cars.where((car) => favoritedCars.contains(car['name'])).toList();
+
+    if (favoriteCars.isEmpty) {
+      return const Center(
+        child: Text(
+          'No Favorite Cars Yet\nStart saving cars you like!',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Colors.grey, fontSize: 16),
+        ),
+      );
+    }
+
+    return ListView(padding: const EdgeInsets.all(16), children: favoriteCars.map(buildCarCard).toList());
+  }
+
+  Widget formField({
+    required String label,
+    required TextEditingController controller,
+    bool required = true,
+    TextInputType keyboardType = TextInputType.text,
+    int maxLines = 1,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: TextField(
+        controller: controller,
+        keyboardType: keyboardType,
+        maxLines: maxLines,
+        decoration: InputDecoration(
+          labelText: required ? '$label *' : label,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+          filled: true,
+          fillColor: Colors.grey.shade50,
+        ),
+      ),
+    );
+  }
+
+  void submitBuyingRequest() {
+    if (selectedBrand == null ||
+        modelController.text.trim().isEmpty ||
+        budgetController.text.trim().isEmpty ||
+        locationController.text.trim().isEmpty ||
+        phoneController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please fill in all required fields (marked with *)')),
+      );
+      return;
+    }
+
+    final newId = nextRequestId;
+
+    setState(() {
+      submittedRequests.insert(0, {
+        'id': '#$newId',
+        'brand': selectedBrand!,
+        'model': modelController.text.trim(),
+        'budget': budgetController.text.trim(),
+        'location': locationController.text.trim(),
+        'status': 'Pending',
+      });
+      nextRequestId++;
+    });
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Request Submitted Successfully'),
+        content: Text('Request ID: #$newId\nWe will contact you soon.'),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              setState(() {
+                selectedBrand = null;
+                modelController.clear();
+                yearFromController.clear();
+                yearToController.clear();
+                budgetController.clear();
+                locationController.clear();
+                phoneController.clear();
+                messageController.clear();
+              });
+            },
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget buildBuyRequestTab() {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text('Find My Dream Car', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            TextButton.icon(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (context) => MyRequestsScreen(requests: submittedRequests)),
+                );
+              },
+              icon: const Icon(Icons.list_alt, size: 18),
+              label: const Text('My Requests'),
+            ),
+          ],
+        ),
+        const Text("Tell us what car you want and we'll help you find it.", style: TextStyle(color: Colors.grey)),
+        const SizedBox(height: 20),
+        DropdownButtonFormField<String>(
+          initialValue: selectedBrand,
+          decoration: InputDecoration(
+            labelText: 'Brand *',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+            filled: true,
+            fillColor: Colors.grey.shade50,
+          ),
+          items: brands.map((b) => DropdownMenuItem(value: b, child: Text(b))).toList(),
+          onChanged: (value) => setState(() => selectedBrand = value),
+        ),
+        const SizedBox(height: 16),
+        formField(label: 'Model', controller: modelController),
+        Row(
+          children: [
+            Expanded(child: formField(label: 'Year From', controller: yearFromController, keyboardType: TextInputType.number)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: formField(label: 'Year To', controller: yearToController, keyboardType: TextInputType.number, required: false),
+            ),
+          ],
+        ),
+        formField(label: 'Budget (MMK)', controller: budgetController, keyboardType: TextInputType.number),
+        formField(label: 'Location', controller: locationController),
+        formField(label: 'Contact Number', controller: phoneController, keyboardType: TextInputType.phone),
+        formField(label: 'Additional Message (optional)', controller: messageController, required: false, maxLines: 3),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: submitBuyingRequest,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF071A2B),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 16),
+            ),
+            child: const Text('Submit Request', style: TextStyle(fontSize: 16)),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget profileMenuItem(IconData icon, String label, VoidCallback onTap, {Color? color}) {
+    return ListTile(
+      leading: Icon(icon, color: color ?? const Color(0xFF071A2B)),
+      title: Text(label, style: TextStyle(color: color)),
+      trailing: const Icon(Icons.chevron_right, size: 18),
+      onTap: onTap,
+    );
+  }
+
+  Widget buildProfileTab() {
+    return ListView(
+      children: [
+        const SizedBox(height: 24),
+        const CircleAvatar(
+          radius: 36,
+          backgroundColor: Color(0xFFF5F7FA),
+          child: Icon(Icons.person, size: 40, color: Color(0xFF071A2B)),
+        ),
+        const SizedBox(height: 12),
+        const Center(
+          child: Text('Mg Kaung', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        ),
+        const Center(
+          child: Text('09 123 456 789', style: TextStyle(color: Colors.grey)),
+        ),
+        const SizedBox(height: 24),
+        const Divider(),
+        profileMenuItem(Icons.favorite_border, 'My Favorites (${favoritedCars.length})', () {
+          setState(() => selectedTab = 2); // jump to Favorites tab
+        }),
+        profileMenuItem(Icons.list_alt, 'My Requests (${submittedRequests.length})', () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (context) => MyRequestsScreen(requests: submittedRequests)),
+          );
+        }),
+        profileMenuItem(Icons.settings_outlined, 'Settings', () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (context) => const SettingsScreen()),
+          );
+        }),
+        const Divider(),
+        profileMenuItem(Icons.logout, 'Logout', () {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Logged out (this is a demo — no real account system yet)')),
+          );
+        }, color: Colors.red),
+      ],
+    );
+  }
+  Widget buildPlaceholderTab(String label) {
+    return Center(child: Text('$label coming next!', style: const TextStyle(fontSize: 18, color: Colors.grey)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tabTitles = ['CarCarMyanmar', 'Search', 'Favorites', 'Buy Request', 'Profile'];
+
+    final tabs = [
+      buildHomeTab(),
+      buildSearchTab(),
+      buildFavoritesTab(),
+      buildBuyRequestTab(),
+      buildProfileTab(),
+    ];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(tabTitles[selectedTab]),
+        backgroundColor: const Color(0xFF071A2B),
+        foregroundColor: Colors.white,
+        actions: selectedTab == 0
+            ? const [Padding(padding: EdgeInsets.only(right: 16), child: Icon(Icons.notifications_outlined))]
+            : null,
+      ),
+      body: tabs[selectedTab],
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: selectedTab,
+        onTap: (index) => setState(() => selectedTab = index),
+        selectedItemColor: const Color(0xFFD4AF37),
+        unselectedItemColor: Colors.grey,
+        type: BottomNavigationBarType.fixed,
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
+          BottomNavigationBarItem(icon: Icon(Icons.search), label: 'Search'),
+          BottomNavigationBarItem(icon: Icon(Icons.favorite_border), label: 'Favorites'),
+          BottomNavigationBarItem(icon: Icon(Icons.request_page_outlined), label: 'Buy Request'),
+          BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Profile'),
+        ],
+      ),
+    );
+  }
+}
