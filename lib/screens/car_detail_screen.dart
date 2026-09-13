@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'compare_selection_screen.dart';
+import 'image_viewer_screen.dart';
 
 class CarDetailScreen extends StatefulWidget {
   final Map<String, String> car;
@@ -47,11 +48,18 @@ class _CarDetailScreenState extends State<CarDetailScreen> {
         ),
         body: Column(
           children: [
-            Container(
-              width: double.infinity,
-              height: 200,
-              color: Colors.grey.shade300,
-              child: const Icon(Icons.directions_car, size: 80, color: Colors.grey),
+            GestureDetector(
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (context) => const ImageViewerScreen()),
+                );
+              },
+              child: Container(
+                width: double.infinity,
+                height: 200,
+                color: Colors.grey.shade300,
+                child: const Icon(Icons.directions_car, size: 80, color: Colors.grey),
+              ),
             ),
             Padding(
               padding: const EdgeInsets.all(16),
