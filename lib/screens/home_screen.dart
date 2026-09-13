@@ -1,3 +1,5 @@
+import 'notifications_screen.dart';
+import 'recently_viewed_screen.dart';
 import 'package:flutter/material.dart';
 import 'car_detail_screen.dart';
 import 'my_requests_screen.dart';
@@ -14,6 +16,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final Set<String> favoritedCars = {};
+  final List<Map<String, String>> recentlyViewed = [];
   int selectedTab = 0;
 
   final brands = ['Toyota', 'Honda', 'Nissan', 'BMW', 'Mercedes'];
@@ -21,7 +24,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final cars = [
     {
       'name': 'Toyota Crown', 'info': '2018 | Hybrid', 'price': 'MMK 65,000,000',
-      'engine': '2500cc', 'fuel': 'Hybrid', 'transmission': 'Automatic',
+      'engine': '2500cc', 'fuel': 'Hybrid', 'transmission': 'Automatic',       'description': 'A reliable, well-maintained vehicle suited for both city driving and long trips.',
     },
     {
       'name': 'Honda Fit', 'info': '2016 | Petrol', 'price': 'MMK 24,000,000',
@@ -65,6 +68,12 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     });
   }
+  void trackViewed(Map<String, String> car) {
+    setState(() {
+      recentlyViewed.removeWhere((c) => c['name'] == car['name']); // avoid duplicates
+      recentlyViewed.insert(0, car); // newest first
+    });
+  }
 
   Widget buildCarCard(Map<String, String> car) {
     final isFav = favoritedCars.contains(car['name']);
@@ -77,6 +86,7 @@ class _HomeScreenState extends State<HomeScreen> {
               allCars: cars,
               isFavorited: isFav,
               onFavoriteToggle: () => toggleFavorite(car['name']!),
+              onViewed: () => trackViewed(car),
             ),
           ),
         );
@@ -443,6 +453,18 @@ class _HomeScreenState extends State<HomeScreen> {
             MaterialPageRoute(builder: (context) => MyRequestsScreen(requests: submittedRequests)),
           );
         }),
+        profileMenuItem(Icons.history, 'Recently Viewed (${recentlyViewed.length})', () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (context) => RecentlyViewedScreen(
+                recentlyViewed: recentlyViewed,
+                allCars: cars,
+                favoritedCars: favoritedCars,
+                onFavoriteToggle: toggleFavorite,
+              ),
+            ),
+          );
+        }),
         profileMenuItem(Icons.settings_outlined, 'Settings', () {
           Navigator.of(context).push(
             MaterialPageRoute(builder: (context) => const SettingsScreen()),
@@ -479,7 +501,19 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: const Color(0xFF071A2B),
         foregroundColor: Colors.white,
         actions: selectedTab == 0
-            ? const [Padding(padding: EdgeInsets.only(right: 16), child: Icon(Icons.notifications_outlined))]
+            ? [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: GestureDetector(
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (context) => const NotificationsScreen()),
+                );
+              },
+              child: const Icon(Icons.notifications_outlined),
+            ),
+          ),
+        ]
             : null,
       ),
       body: tabs[selectedTab],
