@@ -1,12 +1,13 @@
-import 'notifications_screen.dart';
-import 'recently_viewed_screen.dart';
 import 'package:flutter/material.dart';
 import 'car_detail_screen.dart';
 import 'my_requests_screen.dart';
 import 'settings_screen.dart';
 import 'brand_cars_screen.dart';
 import 'filter_screen.dart';
+import 'notifications_screen.dart';
+import 'recently_viewed_screen.dart';
 import 'request_detail_screen.dart';
+import 'edit_profile_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -20,28 +21,36 @@ class _HomeScreenState extends State<HomeScreen> {
   final List<Map<String, String>> recentlyViewed = [];
   int selectedTab = 0;
 
+  String userName = 'Mg Kaung';
+  String userPhone = '09 123 456 789';
+
   final brands = ['Toyota', 'Honda', 'Nissan', 'BMW', 'Mercedes'];
 
   final cars = [
     {
       'name': 'Toyota Crown', 'info': '2018 | Hybrid', 'price': 'MMK 65,000,000',
-      'engine': '2500cc', 'fuel': 'Hybrid', 'transmission': 'Automatic',       'description': 'A reliable, well-maintained vehicle suited for both city driving and long trips.',
+      'engine': '2500cc', 'fuel': 'Hybrid', 'transmission': 'Automatic',
+      'description': 'A full-size sedan offering a blend of luxury, performance, and advanced technology.',
     },
     {
       'name': 'Honda Fit', 'info': '2016 | Petrol', 'price': 'MMK 24,000,000',
       'engine': '1300cc', 'fuel': 'Petrol', 'transmission': 'Automatic',
+      'description': 'A compact, fuel-efficient hatchback ideal for city driving.',
     },
     {
       'name': 'Toyota Probox', 'info': '2016 | Petrol', 'price': 'MMK 18,500,000',
       'engine': '1500cc', 'fuel': 'Petrol', 'transmission': 'Automatic',
+      'description': 'A practical, reliable wagon well suited for business or family use.',
     },
     {
       'name': 'Nissan X-Trail', 'info': '2017 | Petrol', 'price': 'MMK 45,500,000',
       'engine': '2000cc', 'fuel': 'Petrol', 'transmission': 'Automatic',
+      'description': 'A spacious SUV with strong performance for both city and off-road driving.',
     },
     {
       'name': 'Toyota Alphard', 'info': '2019 | Hybrid', 'price': 'MMK 95,000,000',
       'engine': '2500cc', 'fuel': 'Hybrid', 'transmission': 'Automatic',
+      'description': 'A premium minivan offering luxury seating and top-tier comfort features.',
     },
   ];
 
@@ -69,10 +78,20 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     });
   }
+
   void trackViewed(Map<String, String> car) {
     setState(() {
-      recentlyViewed.removeWhere((c) => c['name'] == car['name']); // avoid duplicates
-      recentlyViewed.insert(0, car); // newest first
+      recentlyViewed.removeWhere((c) => c['name'] == car['name']);
+      recentlyViewed.insert(0, car);
+    });
+  }
+
+  void cancelRequest(String requestId) {
+    setState(() {
+      final index = submittedRequests.indexWhere((r) => r['id'] == requestId);
+      if (index != -1) {
+        submittedRequests[index]['status'] = 'Cancelled';
+      }
     });
   }
 
@@ -302,14 +321,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void cancelRequest(String requestId) {
-    setState(() {
-      final index = submittedRequests.indexWhere((r) => r['id'] == requestId);
-      if (index != -1) {
-        submittedRequests[index]['status'] = 'Cancelled';
-      }
-    });
-  }
   void submitBuyingRequest() {
     if (selectedBrand == null ||
         modelController.text.trim().isEmpty ||
@@ -374,7 +385,9 @@ class _HomeScreenState extends State<HomeScreen> {
             TextButton.icon(
               onPressed: () {
                 Navigator.of(context).push(
-                  MaterialPageRoute(builder: (context) => MyRequestsScreen(requests: submittedRequests , onCancel: cancelRequest)),
+                  MaterialPageRoute(
+                    builder: (context) => MyRequestsScreen(requests: submittedRequests, onCancel: cancelRequest),
+                  ),
                 );
               },
               icon: const Icon(Icons.list_alt, size: 18),
@@ -446,20 +459,38 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Icon(Icons.person, size: 40, color: Color(0xFF071A2B)),
         ),
         const SizedBox(height: 12),
-        const Center(
-          child: Text('Mg Kaung', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        Center(
+          child: Text(userName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         ),
-        const Center(
-          child: Text('09 123 456 789', style: TextStyle(color: Colors.grey)),
+        Center(
+          child: Text(userPhone, style: const TextStyle(color: Colors.grey)),
         ),
         const SizedBox(height: 24),
         const Divider(),
+        profileMenuItem(Icons.edit_outlined, 'Edit Profile', () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (context) => EditProfileScreen(
+                currentName: userName,
+                currentPhone: userPhone,
+                onSave: (name, phone) {
+                  setState(() {
+                    userName = name;
+                    userPhone = phone;
+                  });
+                },
+              ),
+            ),
+          );
+        }),
         profileMenuItem(Icons.favorite_border, 'My Favorites (${favoritedCars.length})', () {
-          setState(() => selectedTab = 2); // jump to Favorites tab
+          setState(() => selectedTab = 2);
         }),
         profileMenuItem(Icons.list_alt, 'My Requests (${submittedRequests.length})', () {
           Navigator.of(context).push(
-            MaterialPageRoute(builder: (context) => MyRequestsScreen(requests: submittedRequests, onCancel: cancelRequest)),
+            MaterialPageRoute(
+              builder: (context) => MyRequestsScreen(requests: submittedRequests, onCancel: cancelRequest),
+            ),
           );
         }),
         profileMenuItem(Icons.history, 'Recently Viewed (${recentlyViewed.length})', () {
@@ -487,9 +518,6 @@ class _HomeScreenState extends State<HomeScreen> {
         }, color: Colors.red),
       ],
     );
-  }
-  Widget buildPlaceholderTab(String label) {
-    return Center(child: Text('$label coming next!', style: const TextStyle(fontSize: 18, color: Colors.grey)));
   }
 
   @override
