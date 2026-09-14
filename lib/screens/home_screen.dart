@@ -6,6 +6,7 @@ import 'my_requests_screen.dart';
 import 'settings_screen.dart';
 import 'brand_cars_screen.dart';
 import 'filter_screen.dart';
+import 'request_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -301,6 +302,14 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void cancelRequest(String requestId) {
+    setState(() {
+      final index = submittedRequests.indexWhere((r) => r['id'] == requestId);
+      if (index != -1) {
+        submittedRequests[index]['status'] = 'Cancelled';
+      }
+    });
+  }
   void submitBuyingRequest() {
     if (selectedBrand == null ||
         modelController.text.trim().isEmpty ||
@@ -365,7 +374,7 @@ class _HomeScreenState extends State<HomeScreen> {
             TextButton.icon(
               onPressed: () {
                 Navigator.of(context).push(
-                  MaterialPageRoute(builder: (context) => MyRequestsScreen(requests: submittedRequests)),
+                  MaterialPageRoute(builder: (context) => MyRequestsScreen(requests: submittedRequests , onCancel: cancelRequest)),
                 );
               },
               icon: const Icon(Icons.list_alt, size: 18),
@@ -450,7 +459,7 @@ class _HomeScreenState extends State<HomeScreen> {
         }),
         profileMenuItem(Icons.list_alt, 'My Requests (${submittedRequests.length})', () {
           Navigator.of(context).push(
-            MaterialPageRoute(builder: (context) => MyRequestsScreen(requests: submittedRequests)),
+            MaterialPageRoute(builder: (context) => MyRequestsScreen(requests: submittedRequests, onCancel: cancelRequest)),
           );
         }),
         profileMenuItem(Icons.history, 'Recently Viewed (${recentlyViewed.length})', () {
