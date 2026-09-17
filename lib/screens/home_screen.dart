@@ -8,6 +8,8 @@ import 'notifications_screen.dart';
 import 'recently_viewed_screen.dart';
 import 'request_detail_screen.dart';
 import 'edit_profile_screen.dart';
+import 'skeleton_loader.dart';
+import '../services/car_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -17,6 +19,12 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    loadCars();
+  }
+
   final Set<String> favoritedCars = {};
   final List<Map<String, String>> recentlyViewed = [];
   int selectedTab = 0;
@@ -26,33 +34,24 @@ class _HomeScreenState extends State<HomeScreen> {
 
   final brands = ['Toyota', 'Honda', 'Nissan', 'BMW', 'Mercedes'];
 
-  final cars = [
-    {
-      'name': 'Toyota Crown', 'info': '2018 | Hybrid', 'price': 'MMK 65,000,000',
-      'engine': '2500cc', 'fuel': 'Hybrid', 'transmission': 'Automatic',
-      'description': 'A full-size sedan offering a blend of luxury, performance, and advanced technology.',
-    },
-    {
-      'name': 'Honda Fit', 'info': '2016 | Petrol', 'price': 'MMK 24,000,000',
-      'engine': '1300cc', 'fuel': 'Petrol', 'transmission': 'Automatic',
-      'description': 'A compact, fuel-efficient hatchback ideal for city driving.',
-    },
-    {
-      'name': 'Toyota Probox', 'info': '2016 | Petrol', 'price': 'MMK 18,500,000',
-      'engine': '1500cc', 'fuel': 'Petrol', 'transmission': 'Automatic',
-      'description': 'A practical, reliable wagon well suited for business or family use.',
-    },
-    {
-      'name': 'Nissan X-Trail', 'info': '2017 | Petrol', 'price': 'MMK 45,500,000',
-      'engine': '2000cc', 'fuel': 'Petrol', 'transmission': 'Automatic',
-      'description': 'A spacious SUV with strong performance for both city and off-road driving.',
-    },
-    {
-      'name': 'Toyota Alphard', 'info': '2019 | Hybrid', 'price': 'MMK 95,000,000',
-      'engine': '2500cc', 'fuel': 'Hybrid', 'transmission': 'Automatic',
-      'description': 'A premium minivan offering luxury seating and top-tier comfort features.',
-    },
-  ];
+  final CarService carService = CarService();
+  List<Map<String, String>> cars = [];
+  bool isLoadingCars = true;
+
+  Future<void> loadCars() async {
+    try {
+      print('Starting to fetch cars from Firestore...');
+      final fetchedCars = await carService.getAllCars();
+      print('Fetched ${fetchedCars.length} cars from Firestore.');
+      setState(() {
+        cars = fetchedCars.map((car) => car.toMap()).toList();
+        isLoadingCars = false;
+      });
+    } catch (e) {
+      print('ERROR fetching cars: $e');
+      setState(() => isLoadingCars = false);
+    }
+  }
 
   String? selectedBrand;
   final modelController = TextEditingController();
@@ -150,6 +149,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget buildHomeTab() {
+    if (isLoadingCars) {
+      return const SkeletonCarList();
+    }
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [

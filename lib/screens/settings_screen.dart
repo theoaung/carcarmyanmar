@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'language_screen.dart';
+import 'error_screen.dart';
+import 'skeleton_loader.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -10,6 +13,17 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   bool darkMode = false;
   bool notifications = true;
+  String language = 'English';
+
+  Future<void> openLanguageScreen() async {
+    // Waits here until LanguageScreen calls pop() with a value
+    final result = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (context) => LanguageScreen(currentLanguage: language)),
+    );
+    if (result != null) {
+      setState(() => language = result);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,14 +48,63 @@ class _SettingsScreenState extends State<SettingsScreen> {
             activeThumbColor: const Color(0xFFD4AF37),
             onChanged: (value) => setState(() => notifications = value),
           ),
-          const ListTile(
-            title: Text('Language'),
-            subtitle: Text('English'),
-            trailing: Icon(Icons.chevron_right),
+          ListTile(
+            title: const Text('Language'),
+            subtitle: Text(language),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: openLanguageScreen,
           ),
-          const ListTile(
-            title: Text('About CarCarMyanmar'),
-            trailing: Icon(Icons.chevron_right),
+          ListTile(
+            title: const Text('About CarCarMyanmar'),
+            trailing: const Icon(Icons.chevron_right),
+          ),
+          const Divider(),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Text('Developer Preview (temporary)', style: TextStyle(color: Colors.grey, fontSize: 12)),
+          ),
+          ListTile(
+            title: const Text('Preview: No Internet Screen'),
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => ErrorScreen(
+                    type: ErrorType.noInternet,
+                    onRetry: () => Navigator.of(context).pop(),
+                  ),
+                ),
+              );
+            },
+          ),
+          ListTile(
+            title: const Text('Preview: Server Error Screen'),
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => ErrorScreen(
+                    type: ErrorType.serverError,
+                    onRetry: () => Navigator.of(context).pop(),
+                  ),
+                ),
+              );
+            },
+          ),
+          ListTile(
+            title: const Text('Preview: Skeleton Loading'),
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => Scaffold(
+                    appBar: AppBar(
+                      title: const Text('Loading...'),
+                      backgroundColor: const Color(0xFF071A2B),
+                      foregroundColor: Colors.white,
+                    ),
+                    body: const SkeletonCarList(),
+                  ),
+                ),
+              );
+            },
           ),
         ],
       ),

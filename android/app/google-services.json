@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "922195252728",
+    "project_id": "carcarmyanmar-8ea46",
+    "storage_bucket": "carcarmyanmar-8ea46.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:922195252728:android:893422da8591be2198b20d",
+        "android_client_info": {
+          "package_name": "com.example.carcarmyanmar"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDIMmSWvSU5uXNgip2WebqACm5PzPZejb4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
