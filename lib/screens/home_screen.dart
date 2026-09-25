@@ -10,6 +10,8 @@ import 'request_detail_screen.dart';
 import 'edit_profile_screen.dart';
 import 'skeleton_loader.dart';
 import '../services/car_service.dart';
+import '../services/auth_service.dart';
+import 'login_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -22,6 +24,9 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    final user = authService.currentUser;
+    userName = user?.displayName ?? 'User';
+    userPhone = user?.email?.split('@').first ?? '';
     loadCars();
   }
 
@@ -29,12 +34,13 @@ class _HomeScreenState extends State<HomeScreen> {
   final List<Map<String, String>> recentlyViewed = [];
   int selectedTab = 0;
 
-  String userName = 'Mg Kaung';
-  String userPhone = '09 123 456 789';
+  String userName = '';
+  String userPhone = '';
 
   final brands = ['Toyota', 'Honda', 'Nissan', 'BMW', 'Mercedes'];
 
   final CarService carService = CarService();
+  final AuthService authService = AuthService();
   List<Map<String, String>> cars = [];
   bool isLoadingCars = true;
 
@@ -513,9 +519,12 @@ class _HomeScreenState extends State<HomeScreen> {
           );
         }),
         const Divider(),
-        profileMenuItem(Icons.logout, 'Logout', () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Logged out (this is a demo — no real account system yet)')),
+        profileMenuItem(Icons.logout, 'Logout', () async {
+          await authService.logout();
+          if (!mounted) return;
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (context) => const LoginScreen()),
+            (route) => false,
           );
         }, color: Colors.red),
       ],

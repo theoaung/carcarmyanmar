@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/auth_service.dart';
 import 'home_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -14,8 +15,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final passwordController = TextEditingController();
   final confirmPasswordController = TextEditingController();
   bool agreedToTerms = false;
+  bool isLoading = false;
+  final authService = AuthService();
 
-  void register() {
+  Future<void> register() async {
     if (nameController.text.trim().isEmpty ||
         phoneController.text.trim().isEmpty ||
         passwordController.text.trim().isEmpty) {
@@ -36,7 +39,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
       return;
     }
-    // No real backend yet — registering "succeeds" and goes straight to Home
+
+    setState(() => isLoading = true);
+
+    final error = await authService.register(
+      name: nameController.text.trim(),
+      phone: phoneController.text.trim(),
+      password: passwordController.text.trim(),
+    );
+
+    if (!mounted) return;
+    setState(() => isLoading = false);
+
+    if (error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error)),
+      );
+      return;
+    }
+
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (context) => const HomeScreen()),
     );
@@ -108,13 +129,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
           const SizedBox(height: 8),
           ElevatedButton(
-            onPressed: register,
+            onPressed: isLoading ? null : register,
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF071A2B),
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 16),
             ),
-            child: const Text('Create Account', style: TextStyle(fontSize: 16)),
+            child: isLoading
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                  )
+                : const Text('Create Account', style: TextStyle(fontSize: 16)),
           ),
           const SizedBox(height: 16),
           Center(
