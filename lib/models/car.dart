@@ -7,6 +7,7 @@ class Car {
   final String fuel;
   final String transmission;
   final String description;
+  final String features;
 
   Car({
     required this.id,
@@ -17,9 +18,9 @@ class Car {
     required this.fuel,
     required this.transmission,
     required this.description,
+    required this.features,
   });
 
-  // Converts a Firestore document into a Car object
   factory Car.fromFirestore(String id, Map<String, dynamic> data) {
     return Car(
       id: id,
@@ -30,11 +31,10 @@ class Car {
       fuel: data['fuel'] ?? '',
       transmission: data['transmission'] ?? '',
       description: data['description'] ?? '',
+      features: data['features'] ?? '',
     );
   }
 
-  // Converts a Car object back into the Map<String,String> format
-  // your existing screens (buildCarCard, CarDetailScreen, etc.) already expect
   Map<String, String> toMap() {
     return {
       'name': name,
@@ -44,6 +44,7 @@ class Car {
       'fuel': fuel,
       'transmission': transmission,
       'description': description,
+      'features': features,
     };
   }
 }

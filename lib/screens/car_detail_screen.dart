@@ -38,6 +38,12 @@ class _CarDetailScreenState extends State<CarDetailScreen> {
   Widget build(BuildContext context) {
     final car = widget.car;
 
+    final featureList = (car['features'] ?? '')
+        .split(',')
+        .map((f) => f.trim())
+        .where((f) => f.isNotEmpty)
+        .toList();
+
     return DefaultTabController(
       length: 4,
       child: Scaffold(
@@ -106,16 +112,22 @@ class _CarDetailScreenState extends State<CarDetailScreen> {
                     ],
                   ),
 
-                  // --- Features tab ---
-                  ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: const [
-                      ListTile(leading: Icon(Icons.shield_outlined, color: Color(0xFF071A2B)), title: Text('Airbags (Safety)')),
-                      ListTile(leading: Icon(Icons.ac_unit, color: Color(0xFF071A2B)), title: Text('Air Conditioning (Comfort)')),
-                      ListTile(leading: Icon(Icons.bluetooth, color: Color(0xFF071A2B)), title: Text('Bluetooth Audio (Technology)')),
-                      ListTile(leading: Icon(Icons.camera_alt_outlined, color: Color(0xFF071A2B)), title: Text('Reverse Camera (Safety)')),
-                    ],
-                  ),
+                  // --- Features tab (now dynamic from Firestore) ---
+                  featureList.isEmpty
+                      ? const Center(
+                          child: Text('No features listed for this car.', style: TextStyle(color: Colors.grey)),
+                        )
+                      : ListView(
+                          padding: const EdgeInsets.all(16),
+                          children: featureList
+                              .map(
+                                (feature) => ListTile(
+                                  leading: const Icon(Icons.check_circle_outline, color: Color(0xFF071A2B)),
+                                  title: Text(feature),
+                                ),
+                              )
+                              .toList(),
+                        ),
 
                   // --- Review tab (placeholder, matches blueprint) ---
                   const Center(
