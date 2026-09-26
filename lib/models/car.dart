@@ -8,6 +8,7 @@ class Car {
   final String transmission;
   final String description;
   final String features;
+  final String imageUrl;
 
   Car({
     required this.id,
@@ -19,6 +20,7 @@ class Car {
     required this.transmission,
     required this.description,
     required this.features,
+    required this.imageUrl,
   });
 
   factory Car.fromFirestore(String id, Map<String, dynamic> data) {
@@ -32,6 +34,7 @@ class Car {
       transmission: data['transmission'] ?? '',
       description: data['description'] ?? '',
       features: data['features'] ?? '',
+      imageUrl: data['imageUrl'] ?? '',
     );
   }
 
@@ -45,6 +48,7 @@ class Car {
       'transmission': transmission,
       'description': description,
       'features': features,
+      'imageUrl': imageUrl,
     };
   }
 }

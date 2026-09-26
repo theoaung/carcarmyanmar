@@ -60,12 +60,34 @@ class _CarDetailScreenState extends State<CarDetailScreen> {
                   MaterialPageRoute(builder: (context) => const ImageViewerScreen()),
                 );
               },
-              child: Container(
-                width: double.infinity,
-                height: 200,
-                color: Colors.grey.shade300,
-                child: const Icon(Icons.directions_car, size: 80, color: Colors.grey),
-              ),
+              child: (car['imageUrl'] != null && car['imageUrl']!.isNotEmpty)
+                  ? Image.network(
+                      car['imageUrl']!,
+                      width: double.infinity,
+                      height: 200,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Container(
+                        width: double.infinity,
+                        height: 200,
+                        color: Colors.grey.shade300,
+                        child: const Icon(Icons.directions_car, size: 80, color: Colors.grey),
+                      ),
+                      loadingBuilder: (context, child, progress) {
+                        if (progress == null) return child;
+                        return Container(
+                          width: double.infinity,
+                          height: 200,
+                          color: Colors.grey.shade300,
+                          child: const Center(child: CircularProgressIndicator()),
+                        );
+                      },
+                    )
+                  : Container(
+                      width: double.infinity,
+                      height: 200,
+                      color: Colors.grey.shade300,
+                      child: const Icon(Icons.directions_car, size: 80, color: Colors.grey),
+                    ),
             ),
             Padding(
               padding: const EdgeInsets.all(16),
