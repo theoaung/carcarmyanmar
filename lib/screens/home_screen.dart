@@ -11,6 +11,7 @@ import 'edit_profile_screen.dart';
 import 'skeleton_loader.dart';
 import '../services/car_service.dart';
 import '../services/auth_service.dart';
+import '../services/request_service.dart';
 import 'login_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -28,6 +29,7 @@ class _HomeScreenState extends State<HomeScreen> {
     userName = user?.displayName ?? 'User';
     userPhone = user?.email?.split('@').first ?? '';
     loadCars();
+    loadMyRequests();
   }
 
   final Set<String> favoritedCars = {};
@@ -41,6 +43,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   final CarService carService = CarService();
   final AuthService authService = AuthService();
+  final RequestService requestService = RequestService();
   List<Map<String, String>> cars = [];
   bool isLoadingCars = true;
 
@@ -59,6 +62,24 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  List<Map<String, String>> myRequests = [];
+  bool isLoadingRequests = true;
+
+  Future<void> loadMyRequests() async {
+    try {
+      print('Starting to fetch my requests from Firestore...');
+      final fetchedRequests = await requestService.getMyRequests();
+      print('Fetched ${fetchedRequests.length} requests from Firestore.');
+      setState(() {
+        myRequests = fetchedRequests.map((r) => r.toMap()).toList();
+        isLoadingRequests = false;
+      });
+    } catch (e) {
+      print('ERROR fetching requests: $e');
+      setState(() => isLoadingRequests = false);
+    }
+  }
+
   String? selectedBrand;
   final modelController = TextEditingController();
   final yearFromController = TextEditingController();
@@ -67,9 +88,6 @@ class _HomeScreenState extends State<HomeScreen> {
   final locationController = TextEditingController();
   final phoneController = TextEditingController();
   final messageController = TextEditingController();
-
-  final List<Map<String, String>> submittedRequests = [];
-  int nextRequestId = 5001;
 
   final searchController = TextEditingController();
   String searchQuery = '';
@@ -91,13 +109,13 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  void cancelRequest(String requestId) {
-    setState(() {
-      final index = submittedRequests.indexWhere((r) => r['id'] == requestId);
-      if (index != -1) {
-        submittedRequests[index]['status'] = 'Cancelled';
-      }
-    });
+  Future<void> cancelRequest(String requestId) async {
+    try {
+      await requestService.cancelRequest(requestId);
+      await loadMyRequests();
+    } catch (e) {
+      print('ERROR cancelling request: $e');
+    }
   }
 
   Widget buildCarCard(Map<String, String> car) {
@@ -329,7 +347,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void submitBuyingRequest() {
+  Future<void> submitBuyingRequest() async {
     if (selectedBrand == null ||
         modelController.text.trim().isEmpty ||
         budgetController.text.trim().isEmpty ||
@@ -341,45 +359,53 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    final newId = nextRequestId;
+    try {
+      final newId = await requestService.submitRequest(
+        brand: selectedBrand!,
+        model: modelController.text.trim(),
+        budget: budgetController.text.trim(),
+        location: locationController.text.trim(),
+        phone: phoneController.text.trim(),
+        message: messageController.text.trim(),
+      );
 
-    setState(() {
-      submittedRequests.insert(0, {
-        'id': '#$newId',
-        'brand': selectedBrand!,
-        'model': modelController.text.trim(),
-        'budget': budgetController.text.trim(),
-        'location': locationController.text.trim(),
-        'status': 'Pending',
-      });
-      nextRequestId++;
-    });
+      await loadMyRequests();
 
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Request Submitted Successfully'),
-        content: Text('Request ID: #$newId\nWe will contact you soon.'),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              setState(() {
-                selectedBrand = null;
-                modelController.clear();
-                yearFromController.clear();
-                yearToController.clear();
-                budgetController.clear();
-                locationController.clear();
-                phoneController.clear();
-                messageController.clear();
-              });
-            },
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
+      if (!mounted) return;
+
+      final shortId = newId.length >= 6 ? newId.substring(0, 6).toUpperCase() : newId.toUpperCase();
+
+      showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Request Submitted Successfully'),
+          content: Text('Request ID: #$shortId\nWe will contact you soon.'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                setState(() {
+                  selectedBrand = null;
+                  modelController.clear();
+                  yearFromController.clear();
+                  yearToController.clear();
+                  budgetController.clear();
+                  locationController.clear();
+                  phoneController.clear();
+                  messageController.clear();
+                });
+              },
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to submit request: $e')),
+      );
+    }
   }
 
   Widget buildBuyRequestTab() {
@@ -394,7 +420,7 @@ class _HomeScreenState extends State<HomeScreen> {
               onPressed: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (context) => MyRequestsScreen(requests: submittedRequests, onCancel: cancelRequest),
+                    builder: (context) => MyRequestsScreen(requests: myRequests, onCancel: cancelRequest),
                   ),
                 );
               },
@@ -494,10 +520,10 @@ class _HomeScreenState extends State<HomeScreen> {
         profileMenuItem(Icons.favorite_border, 'My Favorites (${favoritedCars.length})', () {
           setState(() => selectedTab = 2);
         }),
-        profileMenuItem(Icons.list_alt, 'My Requests (${submittedRequests.length})', () {
+        profileMenuItem(Icons.list_alt, 'My Requests (${myRequests.length})', () {
           Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (context) => MyRequestsScreen(requests: submittedRequests, onCancel: cancelRequest),
+              builder: (context) => MyRequestsScreen(requests: myRequests, onCancel: cancelRequest),
             ),
           );
         }),
