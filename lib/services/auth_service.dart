@@ -1,15 +1,9 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
-
-  // Firebase Email/Password auth needs an email, but our app only collects
-  // a phone number. We convert the phone into a fake, app-only email so we
-  // can use Firebase's free Email/Password auth without changing the UI.
-  String _phoneToFakeEmail(String phone) {
-    final digitsOnly = phone.replaceAll(RegExp(r'[^0-9]'), '');
-    return '$digitsOnly@carcarmyanmar.app';
-  }
+  final _usersCollection = FirebaseFirestore.instance.collection('users');
 
   User? get currentUser => _auth.currentUser;
 
@@ -18,16 +12,23 @@ class AuthService {
   Future<String?> register({
     required String name,
     required String phone,
+    required String email,
     required String password,
   }) async {
     try {
-      final email = _phoneToFakeEmail(phone);
       final credential = await _auth.createUserWithEmailAndPassword(
         email: email,
         password: password,
       );
       await credential.user?.updateDisplayName(name);
-      return null; // null = success
+
+      await _usersCollection.doc(credential.user!.uid).set({
+        'name': name,
+        'phone': phone,
+        'email': email,
+      });
+
+      return null;
     } on FirebaseAuthException catch (e) {
       return _friendlyError(e);
     } catch (e) {
@@ -35,14 +36,42 @@ class AuthService {
     }
   }
 
+  Future<String?> getEmailForPhone(String phone) async {
+    final snapshot = await _usersCollection
+        .where('phone', isEqualTo: phone)
+        .limit(1)
+        .get();
+
+    if (snapshot.docs.isEmpty) return null;
+    return snapshot.docs.first.data()['email'] as String?;
+  }
+
   Future<String?> login({
     required String phone,
     required String password,
   }) async {
     try {
-      final email = _phoneToFakeEmail(phone);
+      final email = await getEmailForPhone(phone);
+      if (email == null) {
+        return 'No account found for this phone number.';
+      }
       await _auth.signInWithEmailAndPassword(email: email, password: password);
-      return null; // null = success
+      return null;
+    } on FirebaseAuthException catch (e) {
+      return _friendlyError(e);
+    } catch (e) {
+      return 'Something went wrong. Please try again.';
+    }
+  }
+
+  Future<String?> sendPasswordReset(String phone) async {
+    try {
+      final email = await getEmailForPhone(phone);
+      if (email == null) {
+        return 'No account found for this phone number.';
+      }
+      await _auth.sendPasswordResetEmail(email: email);
+      return null;
     } on FirebaseAuthException catch (e) {
       return _friendlyError(e);
     } catch (e) {
@@ -57,9 +86,9 @@ class AuthService {
   String _friendlyError(FirebaseAuthException e) {
     switch (e.code) {
       case 'email-already-in-use':
-        return 'This phone number is already registered.';
+        return 'This email is already registered.';
       case 'invalid-email':
-        return 'Please enter a valid phone number.';
+        return 'Please enter a valid email address.';
       case 'weak-password':
         return 'Password is too weak (use at least 6 characters).';
       case 'user-not-found':

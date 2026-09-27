@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/auth_service.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -8,83 +9,50 @@ class ForgotPasswordScreen extends StatefulWidget {
 }
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
-  int step = 1; // 1 = phone, 2 = OTP, 3 = new password
-
   final phoneController = TextEditingController();
-  final otpController = TextEditingController();
-  final newPasswordController = TextEditingController();
-  final confirmPasswordController = TextEditingController();
+  bool isLoading = false;
+  final authService = AuthService();
 
-  void goToStep2() {
+  Future<void> sendResetEmail() async {
     if (phoneController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please enter your phone number')),
       );
       return;
     }
-    setState(() => step = 2);
-  }
 
-  void goToStep3() {
-    if (otpController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter the code sent to your phone')),
-      );
-      return;
-    }
-    setState(() => step = 3);
-  }
+    setState(() => isLoading = true);
 
-  void finishReset() {
-    if (newPasswordController.text.trim().isEmpty) {
+    final error = await authService.sendPasswordReset(phoneController.text.trim());
+
+    if (!mounted) return;
+    setState(() => isLoading = false);
+
+    if (error != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a new password')),
+        SnackBar(content: Text(error)),
       );
       return;
     }
-    if (newPasswordController.text != confirmPasswordController.text) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Passwords do not match')),
-      );
-      return;
-    }
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Password Reset'),
-        content: const Text('Your password has been changed successfully. Please log in with your new password.'),
+        title: const Text('Reset Email Sent'),
+        content: const Text(
+          'Check your email for a link to reset your password. If you don\'t see it, check your spam folder.',
+        ),
         actions: [
           TextButton(
             onPressed: () {
-              Navigator.of(context).pop(); // close dialog
-              Navigator.of(context).pop(); // back to Login
+              Navigator.of(context).pop();
+              Navigator.of(context).pop();
             },
             child: const Text('OK'),
           ),
         ],
       ),
     );
-  }
-
-  Widget stepDot(int forStep) {
-    final isActive = step >= forStep;
-    return Container(
-      width: 28,
-      height: 28,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: isActive ? const Color(0xFFD4AF37) : Colors.grey.shade300,
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        '$forStep',
-        style: TextStyle(color: isActive ? Colors.white : Colors.grey.shade600, fontWeight: FontWeight.bold),
-      ),
-    );
-  }
-
-  Widget stepLine() {
-    return Expanded(child: Container(height: 2, color: Colors.grey.shade300));
   }
 
   @override
@@ -100,92 +68,37 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [stepDot(1), stepLine(), stepDot(2), stepLine(), stepDot(3)],
+            const Text('Reset Your Password', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            const Text(
+              "Enter the phone number on your account. We'll send a password reset link to the email you registered with.",
+              style: TextStyle(color: Colors.grey),
             ),
-            const SizedBox(height: 32),
-
-            if (step == 1) ...[
-              const Text('Enter Your Phone Number', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              const Text("We'll send a verification code to this number.", style: TextStyle(color: Colors.grey)),
-              const SizedBox(height: 20),
-              TextField(
-                controller: phoneController,
-                keyboardType: TextInputType.phone,
-                decoration: InputDecoration(
-                  labelText: 'Phone Number',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                ),
+            const SizedBox(height: 20),
+            TextField(
+              controller: phoneController,
+              keyboardType: TextInputType.phone,
+              decoration: InputDecoration(
+                labelText: 'Phone Number',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
               ),
-              const SizedBox(height: 20),
-              ElevatedButton(
-                onPressed: goToStep2,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF071A2B),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                ),
-                child: const Text('Send Code'),
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton(
+              onPressed: isLoading ? null : sendResetEmail,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF071A2B),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 16),
               ),
-            ],
-
-            if (step == 2) ...[
-              const Text('Enter Verification Code', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              Text('We sent a code to ${phoneController.text}', style: const TextStyle(color: Colors.grey)),
-              const SizedBox(height: 20),
-              TextField(
-                controller: otpController,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: 'OTP Code',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                ),
-              ),
-              const SizedBox(height: 20),
-              ElevatedButton(
-                onPressed: goToStep3,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF071A2B),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                ),
-                child: const Text('Verify'),
-              ),
-            ],
-
-            if (step == 3) ...[
-              const Text('Set New Password', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 20),
-              TextField(
-                controller: newPasswordController,
-                obscureText: true,
-                decoration: InputDecoration(
-                  labelText: 'New Password',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: confirmPasswordController,
-                obscureText: true,
-                decoration: InputDecoration(
-                  labelText: 'Confirm New Password',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                ),
-              ),
-              const SizedBox(height: 20),
-              ElevatedButton(
-                onPressed: finishReset,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF071A2B),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                ),
-                child: const Text('Reset Password'),
-              ),
-            ],
+              child: isLoading
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                    )
+                  : const Text('Send Reset Email'),
+            ),
           ],
         ),
       ),
