@@ -128,14 +128,33 @@ class _FilterScreenState extends State<FilterScreen> {
                       padding: const EdgeInsets.all(12),
                       child: Row(
                         children: [
-                          Container(
-                            width: 64,
-                            height: 64,
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade300,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Icon(Icons.directions_car, color: Colors.grey),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: (car['imageUrl'] != null && car['imageUrl']!.isNotEmpty)
+                                ? Image.network(
+                                    car['imageUrl']!,
+                                    width: 64,
+                                    height: 64,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) => Container(
+                                      width: 64,
+                                      height: 64,
+                                      decoration: BoxDecoration(
+                                        color: Colors.grey.shade300,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: const Icon(Icons.directions_car, color: Colors.grey),
+                                    ),
+                                  )
+                                : Container(
+                                    width: 64,
+                                    height: 64,
+                                    decoration: BoxDecoration(
+                                      color: Colors.grey.shade300,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Icon(Icons.directions_car, color: Colors.grey),
+                                  ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
